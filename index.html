@@ -112,8 +112,8 @@
         document.getElementById("status").textContent =
           "স্বাগতম, " + (data.user.username || "User") + "!";
       } catch (error) {
-        document.getElementById("status").textContent =
-          "Account load হয়নি। আবার চেষ্টা করুন।";
+  document.getElementById("status").textContent =
+    "Error: " + error.message;
       }
     }
 
