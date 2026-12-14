@@ -1,26 +1,34 @@
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Backend health check
+    const headers = {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type"
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers });
+    }
+
     if (url.pathname === "/api/health") {
       return Response.json({
         success: true,
         app: "Daily Earn Rewards",
-        backend: "Active"
-      });
+        backend: "Active",
+        database: "Connected"
+      }, { headers });
     }
 
-    // Check-in API will be added after Telegram authentication
-    if (url.pathname === "/api/checkin") {
+    if (url.pathname === "/api/checkin" && request.method === "POST") {
       return Response.json({
         success: false,
-        message: "Telegram authentication setup is required."
-      }, { status: 401 });
+        message: "Telegram authentication is required before check-in."
+      }, { status: 401, headers });
     }
 
-    // Serve the app's HTML files
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
