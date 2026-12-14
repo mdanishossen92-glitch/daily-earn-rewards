@@ -3,7 +3,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "daily-earn-rewards",
   "main": "src/index.js",
-  "compatibility_date": "2026-12-15",
+  "compatibility_date": "2026-12-14",
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
