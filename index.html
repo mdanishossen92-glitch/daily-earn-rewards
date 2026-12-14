@@ -1,9 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Daily Earn Rewards</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     body {
       margin: 0;
@@ -17,16 +19,10 @@
       color: white;
       padding: 25px 12px;
     }
-    .wallet {
+    .wallet, .tasks {
       background: white;
       margin: 20px;
       padding: 25px;
-      border-radius: 15px;
-    }
-    .tasks {
-      margin: 20px;
-      background: white;
-      padding: 20px;
       border-radius: 15px;
     }
     button {
@@ -36,6 +32,14 @@
       padding: 12px 22px;
       border-radius: 8px;
       cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #status {
+      margin: 15px;
+      color: #6d28d9;
     }
   </style>
 </head>
@@ -47,13 +51,15 @@
 
   <div class="wallet">
     <h2>💰 My Wallet</h2>
-    <h1 id="points">0 Points</h1>
+    <h1 id="points">Loading...</h1>
   </div>
 
   <div class="tasks">
     <h2>📅 Daily Check-in</h2>
     <p>প্রতিদিন একবার Check-in করো।</p>
-    <button onclick="checkIn()">Check In</button>
+    <button id="checkinBtn" onclick="checkIn()" disabled>
+      Check In
+    </button>
   </div>
 
   <div class="tasks">
@@ -61,10 +67,86 @@
     <p>নতুন Reward Tasks শীঘ্রই আসছে!</p>
   </div>
 
+  <p id="status">Telegram যাচাই করা হচ্ছে...</p>
+
   <script>
-    function checkIn() {
-      alert("Demo only! Real rewards are not active yet.");
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const API = "/api";
+
+    async function apiRequest(path) {
+      const response = await fetch(API + path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          initData: tg.initData
+        })
+      });
+
+      return await response.json();
     }
+
+    async function loadAccount() {
+      if (!tg.initData) {
+        document.getElementById("points").textContent = "0 Points";
+        document.getElementById("status").textContent =
+          "অ্যাপটি Telegram-এর ভিতর থেকে খুলুন।";
+        return;
+      }
+
+      try {
+        const data = await apiRequest("/me");
+
+        if (!data.success) {
+          throw new Error(data.message);
+        }
+
+        document.getElementById("points").textContent =
+          data.user.points + " Points";
+
+        document.getElementById("checkinBtn").disabled = false;
+        document.getElementById("status").textContent =
+          "স্বাগতম, " + (data.user.username || "User") + "!";
+      } catch (error) {
+        document.getElementById("status").textContent =
+          "Account load হয়নি। আবার চেষ্টা করুন।";
+      }
+    }
+
+    async function checkIn() {
+      const button = document.getElementById("checkinBtn");
+      const status = document.getElementById("status");
+
+      button.disabled = true;
+      status.textContent = "Check-in হচ্ছে...";
+
+      try {
+        const data = await apiRequest("/checkin");
+
+        if (data.success) {
+          document.getElementById("points").textContent =
+            data.totalPoints + " Points";
+          status.textContent =
+            "সফল! আপনি " + data.pointsEarned + " Points পেয়েছেন।";
+        } else {
+          if (data.points !== undefined) {
+            document.getElementById("points").textContent =
+              data.points + " Points";
+          }
+          status.textContent = data.message;
+        }
+      } catch (error) {
+        status.textContent = "সমস্যা হয়েছে। আবার চেষ্টা করুন।";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    loadAccount();
   </script>
 </body>
 </html>
