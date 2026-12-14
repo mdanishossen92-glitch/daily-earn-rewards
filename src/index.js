@@ -1,6 +1,9 @@
 
 async function verifyTelegram(initData, botToken) {
   if (!initData || !botToken) return null;
+  console.log("Telegram initData received:", !!initData);
+console.log("Bot token available:", !!botToken);
+console.log("initData length:", initData ? initData.length : 0);
 
   const params = new URLSearchParams(initData);
   const receivedHash = params.get("hash");
