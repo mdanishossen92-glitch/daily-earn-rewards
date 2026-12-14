@@ -16,7 +16,8 @@ async function verifyTelegram(initData, botToken) {
 
   const encoder = new TextEncoder();
 
-  const secretKey = await crypto.subtle.importKey(
+  // Step 1: Derive Telegram validation secret
+  const key1 = await crypto.subtle.importKey(
     "raw",
     encoder.encode("WebAppData"),
     { name: "HMAC", hash: "SHA-256" },
@@ -26,11 +27,12 @@ async function verifyTelegram(initData, botToken) {
 
   const secret = await crypto.subtle.sign(
     "HMAC",
-    secretKey,
+    key1,
     encoder.encode(botToken)
   );
 
-  const validationKey = await crypto.subtle.importKey(
+  // Step 2: Calculate the expected hash
+  const key2 = await crypto.subtle.importKey(
     "raw",
     secret,
     { name: "HMAC", hash: "SHA-256" },
@@ -40,7 +42,7 @@ async function verifyTelegram(initData, botToken) {
 
   const signature = await crypto.subtle.sign(
     "HMAC",
-    validationKey,
+    key2,
     encoder.encode(dataCheckString)
   );
 
@@ -51,12 +53,9 @@ async function verifyTelegram(initData, botToken) {
   if (calculatedHash !== receivedHash) return null;
 
   const authDate = Number(params.get("auth_date"));
+  const now = Math.floor(Date.now() / 1000);
 
-  if (
-    !Number.isFinite(authDate) ||
-    Math.floor(Date.now() / 1000) - authDate > 86400 ||
-    authDate > Math.floor(Date.now() / 1000) + 60
-  ) {
+  if (!Number.isFinite(authDate) || now - authDate > 86400 || authDate > now + 60) {
     return null;
   }
 
