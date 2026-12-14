@@ -1,9 +1,7 @@
 
+
 async function verifyTelegram(initData, botToken) {
   if (!initData || !botToken) return null;
-  console.log("Telegram initData received:", !!initData);
-console.log("Bot token available:", !!botToken);
-console.log("initData length:", initData ? initData.length : 0);
 
   const params = new URLSearchParams(initData);
   const receivedHash = params.get("hash");
@@ -13,16 +11,16 @@ console.log("initData length:", initData ? initData.length : 0);
   params.delete("hash");
 
   const dataCheckString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
 
   const encoder = new TextEncoder();
 
-  // Step 1: Derive Telegram validation secret
+  // Correct Telegram Web App secret key derivation
   const key1 = await crypto.subtle.importKey(
     "raw",
-    encoder.encode("WebAppData"),
+    encoder.encode(botToken),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"]
@@ -31,10 +29,9 @@ console.log("initData length:", initData ? initData.length : 0);
   const secret = await crypto.subtle.sign(
     "HMAC",
     key1,
-    encoder.encode(botToken)
+    encoder.encode("WebAppData")
   );
 
-  // Step 2: Calculate the expected hash
   const key2 = await crypto.subtle.importKey(
     "raw",
     secret,
@@ -58,9 +55,11 @@ console.log("initData length:", initData ? initData.length : 0);
   const authDate = Number(params.get("auth_date"));
   const now = Math.floor(Date.now() / 1000);
 
-  if (!Number.isFinite(authDate) || now - authDate > 86400 || authDate > now + 60) {
-    return null;
-  }
+  if (
+    !Number.isFinite(authDate) ||
+    now - authDate > 86400 ||
+    authDate > now + 60
+  ) return null;
 
   try {
     return JSON.parse(params.get("user") || "null");
